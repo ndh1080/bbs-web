@@ -1,12 +1,20 @@
 {
+  "name": "@bbs-web/server",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "dev": "WEB_HOST=127.0.0.1 WEB_PORT=8080 node app.js",
+    "check": "node --check app.js"
+  },
   "dependencies": {
-    "console-stamp": "^0.2.9",
-    "express": "^4.17.1",
-    "express-fileupload": "^1.2.1",
-    "iconv-lite": "^0.6.2",
-    "mkdirp-sync": "^0.0.3",
-    "socket.io": "^3.0.4",
-    "telnet-stream": "^1.0.5",
-    "uuid": "^8.3.2"
+    "express": "^5.2.1",
+    "express-fileupload": "^1.5.2",
+    "iconv-lite": "^0.7.2",
+    "socket.io": "^4.8.3",
+    "telnet-stream": "^1.1.0"
   }
 }

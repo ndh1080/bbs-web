@@ -1,13 +1,23 @@
 {
   "name": "bbs-web",
   "version": "1.0.0",
-  "repository": "https://github.com/gcjjyy/bbs-web.git",
+  "private": true,
+  "repository": "https://github.com/ndh1080/bbs-web.git",
   "author": "gcjjyy <gcjjyy@icloud.com>",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "frontend",
+    "server"
+  ],
   "scripts": {
-    "serve": "cd frontend; rm -rf build; yarn; yarn build; cd ../server; yarn; cd ..; node server/app.js",
-    "service:stop": "forever stopall",
-    "service:start": "cd frontend; rm -rf build; yarn; yarn build; cd ../server; yarn; cd ..; forever start --spinSleepTime 1000 server/app.js",
-    "service:restart": "yarn service:stop; yarn service:start"
+    "build": "npm run build --workspace frontend",
+    "serve": "npm run build --workspace frontend && npm run start --workspace server",
+    "start": "npm run start --workspace server",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:server": "npm run dev --workspace server",
+    "check": "npm run build --workspace frontend && npm run check --workspace server"
   }
 }

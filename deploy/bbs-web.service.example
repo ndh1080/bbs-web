@@ -1,0 +1,19 @@
+[Unit]
+Description=bbs-web browser BBS proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/bbs-web
+EnvironmentFile=/etc/bbs-web.env
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=5
+User=bbs-web
+Group=bbs-web
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

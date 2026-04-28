@@ -13,14 +13,16 @@ import {
   OverlayTrigger,
   Tooltip
 } from 'react-bootstrap'
-import io from 'socket.io-client'
+import { io } from 'socket.io-client'
+import axios from 'axios'
+import createDebug from 'debug'
+import prettyBytes from 'pretty-bytes'
+import 'bootstrap/dist/css/bootstrap.min.css'
 import './App.scss'
 import LoadingModal from './LoadingModal'
 import THEMES from './themes'
-import Axios from 'axios'
 
-const prettyBytes = require('pretty-bytes')
-const debug = require('debug')('bbs-web')
+const debug = createDebug('bbs-web')
 
 const CANVAS_WIDTH = 640
 const CANVAS_HEIGHT = 528
@@ -314,7 +316,7 @@ function App() {
 
       setSzPreparing(true)
 
-      Axios.post('upload', formData, {
+      axios.post('/upload', formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
@@ -333,6 +335,10 @@ function App() {
         } else {
           showNotification('업로드 파일 준비', '업로드 파일 준비 실패')
         }
+        setSzPreparing(false)
+      }).catch((error) => {
+        const message = error.response?.data?.error || error.message
+        showNotification('업로드 파일 준비', `업로드 파일 준비 실패: ${message}`)
         setSzPreparing(false)
       })
     }
@@ -361,14 +367,16 @@ function App() {
   }
 
   const onBeforeUnload = () => {
-    _io.disconnect()
+    if (_io) {
+      _io.disconnect()
+    }
   }
 
   const setupNetwork = () => {
     // Need to wait some time for download TTF fonts
-    setTimeout(() => {
+    return setTimeout(() => {
       // The expressjs host server is running at the same url with the URL
-      const host = window.location.href
+      const host = import.meta.env.VITE_SOCKET_URL || window.location.origin
 
       debug('Start conecting...')
       _io = io(host)
@@ -396,17 +404,18 @@ function App() {
       })
 
       _io.on('data', (data) => {
+        const text = typeof data === 'string' ? data : String(data)
         // Check if the password input phrase
         {
           const pattern = /비밀번호 :/
-          const result = pattern.exec(Buffer.from(data).toString())
+          const result = pattern.exec(text)
           if (result) {
             setCommandType('password')
           } else {
             setCommandType('text')
           }
         }
-        write(Buffer.from(data).toString())
+        write(text)
       })
 
       _io.on('rz-begin', (begin) => {
@@ -874,20 +883,25 @@ function App() {
     debug('Setup')
 
     setupTerminal()
-    setupNetwork()
+    const networkTimer = setupNetwork()
     window.addEventListener('resize', onResize)
     window.addEventListener('beforeunload', onBeforeUnload)
 
     return () => {
-      window.removeEventListener('resize', this.onResize)
-      window.removeEventListener('beforeunload', this.onBeforeUnload)
+      clearTimeout(networkTimer)
+      if (_io) {
+        _io.disconnect()
+        _io = null
+      }
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [])
 
   return (
     <div>
       <Navbar>
-        <img src="/logo.png" className="mr-2" width="24px" height="24px" />
+        <img src="/logo.png" className="me-2" width="24px" height="24px" />
         <Navbar.Brand style={{ paddingBottom: '0.45rem' }}>
           <span style={{ fontSize: '1rem', color: 'yellow' }}>도</span>
           <span style={{ fontSize: '1rem', color: 'white' }}>/</span>
@@ -909,7 +923,7 @@ function App() {
           </NavDropdown>
         </Nav>
         <Nav
-          className="mr-auto"
+          className="me-auto"
           onSelect={(selectedKey) => displaySelected(selectedKey)}
         >
           <NavDropdown title="🎨">
@@ -992,7 +1006,7 @@ function App() {
         {rzFinished && (
           <div className="text-center m-3">
             <a href={rzUrl} download>
-              <Button className="w-50 mr-3">다운로드</Button>
+              <Button className="w-50 me-3">다운로드</Button>
             </a>
             <Button onClick={() => rzClose()}>닫기</Button>
           </div>
